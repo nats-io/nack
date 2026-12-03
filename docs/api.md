@@ -616,6 +616,15 @@ Republish configuration of the stream.
         </td>
         <td>false</td>
       </tr><tr>
+        <td><b>headersOnly</b></td>
+        <td>boolean</td>
+        <td>
+          When true, only the message headers are republished, without the body.<br/>
+          <br/>
+            <i>Default</i>: false<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
         <td><b>source</b></td>
         <td>string</td>
         <td>
@@ -2167,6 +2176,15 @@ Republish configuration for the KV Store.
         <td>string</td>
         <td>
           Messages will be additionally published to this subject after Bucket.<br/>
+        </td>
+        <td>false</td>
+      </tr><tr>
+        <td><b>headersOnly</b></td>
+        <td>boolean</td>
+        <td>
+          When true, only the message headers are republished, without the body.<br/>
+          <br/>
+            <i>Default</i>: false<br/>
         </td>
         <td>false</td>
       </tr><tr>

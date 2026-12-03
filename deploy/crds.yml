@@ -245,6 +245,10 @@ spec:
                   destination:
                     type: string
                     description: Messages will be additionally published to this subject.
+                  headersOnly:
+                    type: boolean
+                    default: false
+                    description: When true, only the message headers are republished, without the body.
                   source:
                     type: string
                     description: Messages will be published from this subject to the destination subject.
@@ -1263,6 +1267,10 @@ spec:
                   destination:
                     type: string
                     description: Messages will be additionally published to this subject after Bucket.
+                  headersOnly:
+                    type: boolean
+                    default: false
+                    description: When true, only the message headers are republished, without the body.
                   source:
                     type: string
                     description: Messages will be published from this subject to the destination subject.

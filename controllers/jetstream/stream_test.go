@@ -57,6 +57,11 @@ func TestProcessStream(t *testing.T) {
 				MaxAge:       "1h",
 				Storage:      "memory",
 				AllowBatched: true,
+				RePublish: &apis.RePublish{
+					Source:      "re-publish-source",
+					Destination: "re-publish-dest",
+					HeadersOnly: true,
+				},
 				Sources: []*apis.StreamSource{{
 					Name: "upstream",
 					Consumer: &apis.StreamSourceConsumer{
@@ -84,6 +89,10 @@ func TestProcessStream(t *testing.T) {
 
 		if !capturedConfig.AllowBatchPublish {
 			t.Errorf("AllowBatchPublish not set in stream config during create: got=%v, want=true", capturedConfig.AllowBatchPublish)
+		}
+
+		if capturedConfig.RePublish == nil || !capturedConfig.RePublish.HeadersOnly {
+			t.Errorf("RePublish.HeadersOnly not propagated to stream config during create: %+v", capturedConfig.RePublish)
 		}
 
 		if len(capturedConfig.Sources) != 1 || capturedConfig.Sources[0].Consumer == nil ||
