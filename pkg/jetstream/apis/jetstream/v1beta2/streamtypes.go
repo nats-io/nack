@@ -96,7 +96,7 @@ type StreamSourceConsumer struct {
 type RePublish struct {
 	Source      string `json:"source"`
 	Destination string `json:"destination"`
-	HeadersOnly bool   `json:"headers_only,omitempty"`
+	HeadersOnly bool   `json:"headersOnly,omitempty"`
 }
 
 // +k8s:deepcopy-gen:interfaces=k8s.io/apimachinery/pkg/runtime.Object

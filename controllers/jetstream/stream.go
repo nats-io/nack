@@ -284,6 +284,7 @@ func createStream(ctx context.Context, c jsmClient, spec apis.StreamSpec) (err e
 		opts = append(opts, jsm.Republish(&jsmapi.RePublish{
 			Source:      spec.RePublish.Source,
 			Destination: spec.RePublish.Destination,
+			HeadersOnly: spec.RePublish.HeadersOnly,
 		}))
 	}
 

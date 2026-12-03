@@ -20,7 +20,7 @@ package v1beta2
 type RePublishApplyConfiguration struct {
 	Source      *string `json:"source,omitempty"`
 	Destination *string `json:"destination,omitempty"`
-	HeadersOnly *bool   `json:"headers_only,omitempty"`
+	HeadersOnly *bool   `json:"headersOnly,omitempty"`
 }
 
 // RePublishApplyConfiguration constructs a declarative configuration of the RePublish type for use with

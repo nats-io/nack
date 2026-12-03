@@ -541,6 +541,39 @@ var _ = Describe("Stream Controller", func() {
 			Expect(streamInfo.Config.AllowBatchPublish).To(BeTrue())
 		})
 
+		It("should create a stream that republishes headers only", func(ctx SpecContext) {
+			By("asking for a headers-only republish")
+			Expect(k8sClient.Get(ctx, typeNamespacedName, stream)).To(Succeed())
+
+			stream.Spec.RePublish = &api.RePublish{
+				Source:      "tests.*",
+				Destination: "republished",
+				HeadersOnly: true,
+			}
+			Expect(k8sClient.Update(ctx, stream)).To(Succeed())
+
+			By("checking the api server stored headersOnly")
+			Expect(k8sClient.Get(ctx, typeNamespacedName, stream)).To(Succeed())
+			Expect(stream.Spec.RePublish).NotTo(BeNil())
+			Expect(stream.Spec.RePublish.HeadersOnly).To(BeTrue())
+
+			By("reconciling the updated resource")
+			result, err := controller.Reconcile(ctx, reconcile.Request{
+				NamespacedName: typeNamespacedName,
+			})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(result.IsZero()).To(BeTrue())
+
+			By("fetching the updated stream from NATS")
+			natsStream, err := jsClient.Stream(ctx, streamName)
+			Expect(err).NotTo(HaveOccurred())
+
+			streamInfo, err := natsStream.Info(ctx)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(streamInfo.Config.RePublish).NotTo(BeNil())
+			Expect(streamInfo.Config.RePublish.HeadersOnly).To(BeTrue())
+		})
+
 		It("should disable allowBatched when toggled off after being enabled", func(ctx SpecContext) {
 			By("enabling allowBatched")
 			Expect(k8sClient.Get(ctx, typeNamespacedName, stream)).To(Succeed())
