@@ -200,6 +200,13 @@ func (r *ConsumerReconciler) createOrUpdate(ctx context.Context, log klog.Logger
 	if err != nil {
 		return fmt.Errorf("map consumer spec to target config: %w", err)
 	}
+	var pauseUntil time.Time
+	if consumer.Spec.PauseUntil != "" {
+		pauseUntil, err = time.Parse(time.RFC3339, consumer.Spec.PauseUntil)
+		if err != nil {
+			return fmt.Errorf("invalid pauseUntil time: %w", err)
+		}
+	}
 
 	err = r.WithJSMClient(consumer.Spec.ConnectionOpts, consumer.Namespace, func(js *jsm.Manager) error {
 		storedState, err := getStoredConsumerState(consumer)
@@ -212,10 +219,15 @@ func (r *ConsumerReconciler) createOrUpdate(ctx context.Context, log klog.Logger
 			return fmt.Errorf("fetching consumer current state: %w", err)
 		}
 
+		now := time.Now()
+		shouldPause := pauseUntil.After(now)
+		pauseChanged := consumer.Spec.PauseUntil != "" && serverState != nil &&
+			!pauseUntil.Equal(serverState.PauseUntil) && (shouldPause || serverState.PauseUntil.After(now))
+
 		// Check against known state. Skip Update if converged.
 		// Storing returned state from the server avoids have to
 		// check default values or call Update on already converged resources
-		if storedState != nil && serverState != nil && consumer.Status.ObservedGeneration == consumer.Generation {
+		if storedState != nil && serverState != nil && !pauseChanged && consumer.Status.ObservedGeneration == consumer.Generation {
 			diff := compareConfigState(storedState, serverState)
 
 			if diff == "" {
@@ -237,6 +249,9 @@ func (r *ConsumerReconciler) createOrUpdate(ctx context.Context, log klog.Logger
 
 		if serverState == nil {
 			log.Info("Creating Consumer.")
+			if consumer.Spec.PauseUntil != "" {
+				targetConfig = append(targetConfig, jsm.PauseUntil(pauseUntil))
+			}
 			updatedConsumer, err = js.NewConsumer(consumer.Spec.StreamName, targetConfig...)
 			if err != nil {
 				return fmt.Errorf("creating consumer: %w", err)
@@ -251,6 +266,18 @@ func (r *ConsumerReconciler) createOrUpdate(ctx context.Context, log klog.Logger
 			err = c.UpdateConfiguration(targetConfig...)
 			if err != nil {
 				return fmt.Errorf("updating the consumer configuration: %w", err)
+			}
+
+			// JetStream ignores PauseUntil in configuration updates.
+			if pauseChanged {
+				if shouldPause {
+					_, err = c.Pause(pauseUntil)
+				} else {
+					err = c.Resume()
+				}
+				if err != nil {
+					return fmt.Errorf("updating the consumer pause deadline: %w", err)
+				}
 			}
 
 			updatedConsumer, err = js.LoadConsumer(consumer.Spec.StreamName, consumer.Spec.DurableName)
@@ -491,14 +518,6 @@ func consumerSpecToConfig(spec *api.ConsumerSpec) ([]jsm.ConsumerOption, error) 
 	// memStorage
 	if spec.MemStorage {
 		opts = append(opts, jsm.ConsumerOverrideMemoryStorage())
-	}
-
-	if spec.PauseUntil != "" {
-		t, err := time.Parse(time.RFC3339, spec.PauseUntil)
-		if err != nil {
-			return nil, fmt.Errorf("invalid pauseUntil time: %w", err)
-		}
-		opts = append(opts, jsm.PauseUntil(t))
 	}
 
 	switch spec.PriorityPolicy {

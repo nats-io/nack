@@ -395,6 +395,35 @@ var _ = Describe("Consumer Controller", func() {
 				Expect(streamInfo.Config.ReplayPolicy).To(Equal(jetstream.ReplayInstantPolicy))
 			})
 
+			It("should reconcile pauseUntil on an existing consumer", func(ctx SpecContext) {
+				req := ctrl.Request{NamespacedName: typeNamespacedName}
+				_, err := controller.Reconcile(ctx, req)
+				Expect(err).NotTo(HaveOccurred())
+
+				for _, deadline := range []time.Time{
+					time.Now().Add(time.Hour).UTC().Truncate(time.Second),
+					time.Now().Add(-time.Hour).UTC().Truncate(time.Second),
+				} {
+					Expect(k8sClient.Get(ctx, typeNamespacedName, consumer)).To(Succeed())
+					consumer.Spec.PauseUntil = deadline.Format(time.RFC3339)
+					Expect(k8sClient.Update(ctx, consumer)).To(Succeed())
+
+					_, err := controller.Reconcile(ctx, req)
+					Expect(err).NotTo(HaveOccurred())
+
+					natsConsumer, err := jsClient.Consumer(ctx, streamName, consumerName)
+					Expect(err).NotTo(HaveOccurred())
+					info, err := natsConsumer.Info(ctx)
+					Expect(err).NotTo(HaveOccurred())
+					if deadline.After(time.Now()) {
+						Expect(info.Config.PauseUntil).NotTo(BeNil())
+						Expect(*info.Config.PauseUntil).To(BeTemporally("==", deadline))
+					} else {
+						Expect(info.Config.PauseUntil).To(BeNil())
+					}
+				}
+			})
+
 			It("should set InactiveThreshold and priority fields on the server", func(ctx SpecContext) {
 				By("updating the consumer spec with new fields")
 				err := k8sClient.Get(ctx, typeNamespacedName, consumer)
