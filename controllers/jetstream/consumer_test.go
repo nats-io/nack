@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nats-io/jsm.go"
 	jsmapi "github.com/nats-io/jsm.go/api"
 	apis "github.com/nats-io/nack/pkg/jetstream/apis/jetstream/v1beta2"
 	clientsetfake "github.com/nats-io/nack/pkg/jetstream/generated/clientset/versioned/fake"
@@ -459,4 +460,23 @@ func testWrapJSMC(jsm jsmClient) jsmClientFunc {
 	return func(n *natsContext) (jsmClient, error) {
 		return jsm, nil
 	}
+}
+
+func TestConsumerSpecToOptsClearsFilterSubjects(t *testing.T) {
+	// Updates are applied on top of the current server configuration
+	// (see jsm.Consumer.UpdateConfiguration), so removing the filter from
+	// the spec must clear any previously configured filter.
+	current := jsmapi.ConsumerConfig{
+		Durable:        "my-consumer",
+		FilterSubject:  "a",
+		FilterSubjects: []string{"a", "b"},
+	}
+
+	opts, err := consumerSpecToOpts(apis.ConsumerSpec{DurableName: "my-consumer"})
+	require.NoError(t, err)
+
+	got, err := jsm.NewConsumerConfiguration(current, opts...)
+	require.NoError(t, err)
+	assert.Empty(t, got.FilterSubject)
+	assert.Empty(t, got.FilterSubjects)
 }
