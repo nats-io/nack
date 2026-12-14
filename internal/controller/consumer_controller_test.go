@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nats-io/jsm.go"
 	jsmapi "github.com/nats-io/jsm.go/api"
 	"github.com/nats-io/nats.go/jetstream"
 	. "github.com/onsi/ginkgo/v2"
@@ -1038,6 +1039,36 @@ func Test_consumerSpecToConfig(t *testing.T) {
 
 				assert.EqualValues(t, tt.want, got, "consumerSpecToConfig(%v)", tt.spec)
 			}
+		})
+	}
+}
+
+func Test_consumerSpecToConfig_clearsFilterSubjectsOnUpdate(t *testing.T) {
+	// Updates are applied on top of the current server configuration
+	// (see jsm.Consumer.UpdateConfiguration), so removing the filter from
+	// the spec must clear any previously configured filter.
+	tests := []struct {
+		name    string
+		current jsmapi.ConsumerConfig
+	}{
+		{
+			name:    "filterSubjects",
+			current: jsmapi.ConsumerConfig{Durable: "test-consumer", FilterSubjects: []string{"a", "b"}},
+		},
+		{
+			name:    "filterSubject",
+			current: jsmapi.ConsumerConfig{Durable: "test-consumer", FilterSubject: "a"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			opts, err := consumerSpecToConfig(&api.ConsumerSpec{DurableName: "test-consumer"})
+			assert.NoError(t, err)
+
+			got, err := jsm.NewConsumerConfiguration(tt.current, opts...)
+			assert.NoError(t, err)
+			assert.Empty(t, got.FilterSubject)
+			assert.Empty(t, got.FilterSubjects)
 		})
 	}
 }

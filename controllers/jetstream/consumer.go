@@ -210,6 +210,14 @@ func consumerSpecToOpts(spec apis.ConsumerSpec) ([]jsm.ConsumerOption, error) {
 		opts = append(opts, jsm.FilterStreamBySubject(spec.FilterSubject))
 	} else if len(spec.FilterSubjects) > 0 {
 		opts = append(opts, jsm.FilterStreamBySubject(spec.FilterSubjects...))
+	} else {
+		// Updates are applied on top of the current server configuration,
+		// so explicitly clear any filter that was removed from the spec.
+		opts = append(opts, func(o *jsmapi.ConsumerConfig) error {
+			o.FilterSubject = ""
+			o.FilterSubjects = nil
+			return nil
+		})
 	}
 
 	switch spec.DeliverPolicy {
