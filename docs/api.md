@@ -956,8 +956,6 @@ A client's TLS certs and keys.
         <td>string</td>
         <td>
           How long to allow messages to remain un-acknowledged before attempting redelivery.<br/>
-          <br/>
-            <i>Default</i>: 1ns<br/>
         </td>
         <td>false</td>
       </tr><tr>
@@ -3285,8 +3283,6 @@ A stream's placement.
         <td>string</td>
         <td>
           How long to allow messages to remain un-acknowledged before attempting redelivery.<br/>
-          <br/>
-            <i>Default</i>: 1ns<br/>
         </td>
         <td>false</td>
       </tr><tr>
