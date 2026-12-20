@@ -353,6 +353,10 @@ var _ = Describe("Consumer Controller", func() {
 				Expect(consumerInfo.Config.Name).To(Equal(consumerName))
 				Expect(consumerInfo.Config.Description).To(Equal("test consumer"))
 				Expect(consumerInfo.Created).To(BeTemporally("~", time.Now(), time.Second))
+
+				By("checking that ackWait falls back to the server default when unset")
+				Expect(consumer.Spec.AckWait).To(BeEmpty())
+				Expect(consumerInfo.Config.AckWait).To(Equal(30 * time.Second))
 			})
 
 			It("should update an existing consumer", func(ctx SpecContext) {
