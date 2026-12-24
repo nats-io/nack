@@ -360,6 +360,49 @@ func TestFileFinder(t *testing.T) {
 	}
 }
 
+func TestCertPathTerminators(t *testing.T) {
+	directory := t.TempDir()
+
+	for _, f := range []string{"tls.crt", "tls.key", "ca.crt"} {
+		if err := writeFile("", filepath.Join(directory, f)); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	conf := fmt.Sprintf(`
+gateway {
+	tls {
+		cert_file: %[1]s/tls.crt,
+		key_file: %[1]s/tls.key # comment
+		ca_file: %[1]s/ca.crt
+	}
+}
+`, directory)
+	confFile := filepath.Join(directory, "nats.conf")
+	if err := writeFile(conf, confFile); err != nil {
+		t.Fatal(err)
+	}
+
+	certPaths, err := getCertPaths([]string{confFile})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	expected := []string{
+		filepath.Join(directory, "tls.crt"),
+		filepath.Join(directory, "tls.key"),
+		filepath.Join(directory, "ca.crt"),
+	}
+	if len(certPaths) != len(expected) {
+		t.Fatalf("expected %v, got %v", expected, certPaths)
+	}
+	for i := range expected {
+		if certPaths[i] != expected[i] {
+			t.Fatalf("expected %v, got %v", expected, certPaths)
+		}
+	}
+}
+
 func writeFile(content, path string) error {
 	parentDirectory := filepath.Dir(path)
 	if _, err := os.Stat(parentDirectory); errors.Is(err, fs.ErrNotExist) {

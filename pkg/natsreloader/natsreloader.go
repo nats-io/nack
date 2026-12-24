@@ -663,7 +663,9 @@ func getIncludePaths(configFile string, checked map[string]interface{}) ([]strin
 
 func getCertPaths(configPaths []string) ([]string, error) {
 	certPaths := []string{}
-	certRegex := regexp.MustCompile(`(?m)^\s*(cert_file|key_file|ca_file)\s*:\s*(['"]?[^'";\n]*)"?`)
+	// Unquoted values end at whitespace, ',', ';' or '}', so trailing
+	// separators and comments are not captured as part of the path.
+	certRegex := regexp.MustCompile(`(?m)^\s*(cert_file|key_file|ca_file)\s*:\s*(['"][^'";\n]*|[^'"\s,;}]*)"?`)
 
 	for _, configPath := range configPaths {
 		content, err := os.ReadFile(configPath)
